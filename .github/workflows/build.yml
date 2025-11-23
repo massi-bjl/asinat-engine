@@ -1,0 +1,50 @@
+name: Build MyNative APK
+
+on:
+  push:
+    branches: [ "main", "master" ]
+  pull_request:
+    branches: [ "main", "master" ]
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+
+    steps:
+    # 1. Download your code
+    - uses: actions/checkout@v3
+
+    # 2. Setup Java (Android needs this)
+    - name: set up JDK 17
+      uses: actions/setup-java@v3
+      with:
+        java-version: '17'
+        distribution: 'temurin'
+        cache: gradle
+
+    # 3. Setup Node.js (Your builder needs this)
+    - name: Setup Node.js
+      uses: actions/setup-node@v3
+      with:
+        node-version: '18'
+
+    # 4. Run YOUR Builder (Creates index.html in assets)
+    - name: Run MyNative Builder
+      run: node cli/builder.js
+
+    # 5. Grant Permission to Gradle
+    - name: Grant execute permission for gradlew
+      run: chmod +x AndroidApp/gradlew
+
+    # 6. Build the APK using Gradle
+    - name: Build with Gradle
+      run: |
+        cd AndroidApp
+        ./gradlew assembleDebug
+
+    # 7. Upload the APK so you can download it
+    - name: Upload APK
+      uses: actions/upload-artifact@v4
+      with:
+        name: mynative-app-debug
+        path: AndroidApp/app/build/outputs/apk/debug/app-debug.apk
